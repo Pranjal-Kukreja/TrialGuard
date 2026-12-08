@@ -33,7 +33,10 @@ export function AdjudicationConsole({
   const [currentAction, setCurrentAction] = useState(action)
   const [streamKey, setStreamKey] = useState(0)
   const [arbitrationResult, setArbitrationResult] = useState<ArbitrationResult | null>(null)
-  const [runStarted, setRunStarted] = useState(false)
+  const [startedRun, setStartedRun] = useState<string | null>(null)
+  const [startError, setStartError] = useState(false)
+  const runKey = JSON.stringify([patient.id, protocolId, currentAction, streamKey])
+  const runStarted = startedRun === runKey
 
   useEffect(() => {
     setCurrentAction(action)
@@ -41,7 +44,8 @@ export function AdjudicationConsole({
 
   useEffect(() => {
     let cancelled = false
-    setRunStarted(false)
+    setStartedRun(null)
+    setStartError(false)
     setArbitrationResult(null)
 
     const baseUrl = getGatewayUrl()
@@ -69,14 +73,17 @@ export function AdjudicationConsole({
     })
       .then((response) => {
         if (!response.ok) throw new Error(`Failed to start orchestration run: ${response.status}`)
-        if (!cancelled) setRunStarted(true)
+        if (!cancelled) setStartedRun(runKey)
       })
-      .catch((error) => console.error("Failed to start orchestration run:", error))
+      .catch((error) => {
+        if (!cancelled) setStartError(true)
+        console.error("Failed to start orchestration run:", error)
+      })
 
     return () => {
       cancelled = true
     }
-  }, [patient.id, currentAction, protocolId, streamKey])
+  }, [runKey])
 
   const handleRestartStream = (newAction?: string) => {
     if (newAction) {
@@ -84,7 +91,6 @@ export function AdjudicationConsole({
       onUpdatePatient?.({ action: newAction })
     }
     setArbitrationResult(null)
-    setRunStarted(true)
     setStreamKey(prev => prev + 1)
   }
 
@@ -158,7 +164,7 @@ export function AdjudicationConsole({
 
       <main className="mx-auto max-w-7xl space-y-8 p-6 md:p-8">
         {/* Full-width Expansive React Flow Block */}
-        <OrchestrationGraph
+        {runStarted && <OrchestrationGraph
           key={`orch-graph-${patient.id}`}
           patientId={patient.id}
           patient={{ ...patient, action: currentAction }}
@@ -166,9 +172,16 @@ export function AdjudicationConsole({
           arbitrationResult={arbitrationResult}
           restartSignal={streamKey}
           onArbitrationComplete={handleArbitrationComplete}
-        />
+        />}
 
-        {!runStarted && !arbitrationResult && (
+        {startError && (
+          <div role="alert" className="flex items-center justify-center gap-3 p-6 text-sm text-rose-300">
+            Could not start the evaluation.
+            <Button variant="outline" onClick={() => setStreamKey(prev => prev + 1)}>Retry connection</Button>
+          </div>
+        )}
+
+        {!startError && !runStarted && !arbitrationResult && (
           <div className="flex items-center justify-center gap-2 rounded-xl border border-[#2e2e2e] bg-[#1e1e1e] p-6 text-sm text-slate-400">
             <Loader2 className="size-4 animate-spin text-[#3b82f6]" />
             Starting multi-agent clinical evaluation pipeline...
@@ -194,12 +207,12 @@ export function AdjudicationConsole({
         )}
 
         {/* Detailed Chronological Execution Stream */}
-        <ExecutionStream
+        {runStarted && <ExecutionStream
           patientId={patient.id}
           action={currentAction}
           key={streamKey}
           onComplete={(result) => setArbitrationResult(result)}
-        />
+        />}
       </main>
     </div>
   )

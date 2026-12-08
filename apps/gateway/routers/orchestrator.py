@@ -303,10 +303,12 @@ async def _execute_run(
         state["result"] = {
             "patientId": patient_id,
             "final_verdict": "NEEDS_REVIEW",
+            "prescribed_action": rag_output.get("prescribed_action", ""),
             "summary": f"Review completed with advisory: {str(exc)}",
             "error": str(exc),
             "needs_human_review": True,
         }
+        hitl_packages[patient_id] = state["result"]
         arbitration_results[patient_id] = state["result"]
         await publish("Arbitration Reducer", "completed", callout=f"Evaluation completed with advisory: {str(exc)}", final_verdict="NEEDS_REVIEW")
     finally:

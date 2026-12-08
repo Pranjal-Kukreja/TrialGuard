@@ -167,8 +167,8 @@ export async function getArbitrationResult(patientId: string, overrideAction?: s
     process.env.VERCEL && !process.env.GATEWAY_URL && !process.env.NEXT_PUBLIC_GATEWAY_URL
   )
 
-  // Attempt to fetch from gateway API with retry if running locally or with an explicit external gateway configured
-  if (!isVercelWithoutGateway && baseUrl && !overrideAction && !patientActionOverrides.has(patientId)) {
+  const requestedAction = overrideAction || patientActionOverrides.get(patientId)
+  if (!isVercelWithoutGateway && baseUrl) {
     for (let attempt = 0; attempt < 6; attempt++) {
       try {
         const controller = new AbortController()
@@ -181,6 +181,7 @@ export async function getArbitrationResult(patientId: string, overrideAction?: s
 
         if (response.ok) {
           const pkg = await response.json()
+          if (requestedAction && pkg?.prescribed_action !== requestedAction) break
           if (pkg && (pkg.patientId || pkg.patient_profile || pkg.final_verdict)) {
             return pkg
           }

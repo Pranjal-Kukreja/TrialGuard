@@ -481,7 +481,7 @@ pnpm install
 cp .env.example .env
 ```
 
-Edit `.env`. The variables the code reads are listed with comments in [`.env.example`](.env.example). At minimum set `KADO_API_KEY` or `OPENAI_API_KEY` (and `KADO_BASE_URL` / `KADO_MODEL` if you are not using the hackathon gateway). `A2A_*_URL` values are base URLs such as `http://127.0.0.1:8001`; the gateway appends `/rpc`.
+Edit `.env`. The variables the code reads are listed with comments in [`.env.example`](.env.example). The example is configured for DeepSeek. Set `KADO_API_KEY` to your DeepSeek API key. For another OpenAI-compatible provider, also change `KADO_BASE_URL` and `KADO_MODEL`. `A2A_*_URL` values are base URLs such as `http://127.0.0.1:8001`; the gateway appends `/rpc`.
 
 > Never commit your `.env` file or API keys.
 

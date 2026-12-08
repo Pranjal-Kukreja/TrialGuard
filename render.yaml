@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: trialguard-demo-api
+    runtime: python
+    branch: competition-demo
+    plan: free
+    buildCommand: pip install -r requirements.txt ./packages/mcp-audit
+    startCommand: python -m uvicorn apps.gateway.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: KADO_API_KEY
+        sync: false
+      - key: KADO_BASE_URL
+        value: https://api.deepseek.com
+      - key: KADO_MODEL
+        value: deepseek-flash
